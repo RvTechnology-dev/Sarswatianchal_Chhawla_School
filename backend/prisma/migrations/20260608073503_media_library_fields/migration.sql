@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE `media` ADD COLUMN `folder` VARCHAR(191) NULL,
+    ADD COLUMN `mimeType` VARCHAR(191) NULL,
+    ADD COLUMN `name` VARCHAR(191) NULL,
+    ADD COLUMN `size` INTEGER NULL;

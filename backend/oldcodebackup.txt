@@ -1,0 +1,224 @@
+export const getNavigation = async (req, res) => {
+  try {
+    const items = await prisma.navigation.findMany({
+      where: {
+        parentId: null,
+        isActive: true,
+      },
+      include: {
+        children: {
+          where: { isActive: true },
+          orderBy: { order: "asc" },
+        },
+      },
+      orderBy: { order: "asc" },
+    });
+
+    res.json(items);
+  } catch (error) {
+    res.status(500).json({ message: "Failed to fetch navigation" });
+  }
+};
+
+export const getAllNavigation = async (req, res) => {
+  try {
+    const items = await prisma.navigation.findMany({
+      include: {
+        children: {
+          orderBy: { order: "asc" },
+        },
+      },
+      orderBy: { order: "asc" },
+    });
+
+    res.json(items);
+  } catch (error) {
+    res.status(500).json({ message: "Failed to fetch navigation" });
+  }
+};
+
+
+ok now i want a feature that is like when any user access website a popup model should come on frontend display its not matter he is on which page and when user close that then its close i mean when admin suppose give or share any notification that should come and when admin remove that its clean as well if suppose admin 2 notification launched then two notification comes later we will inhence it like login user and without authenticated user dismis notification as of now i want just it  should work proper real time notification reached 
+
+
+
+ok now resolve my one pdf problem proper upload admin pdf its should uploaded then in frontend when user click to download that pdf should be downloaded proepr this is my media controller code as of now image is uploading proper working so dont miss my working code. for pdf file just implement so it should work this is media controller code // import cloudinary from "../config/cloudinary.js";
+// import prisma from "../config/PrismaClient.js";
+
+// /* ===============================
+//    UPLOAD IMAGE
+// =============================== */
+// export const uploadMedia = async (req, res) => {
+//   try {
+//     if (!req.file) {
+//       return res.status(400).json({ message: "No file uploaded" });
+//     }
+
+//     const result = await cloudinary.uploader.upload_stream(
+//       { folder: "school_cms" },
+//       async (error, cloudResult) => {
+//         if (error) {
+//           console.error(error);
+//           return res.status(500).json({ message: "Upload failed" });
+//         }
+
+//         const media = await prisma.media.create({
+//           data: {
+//             url: cloudResult.secure_url,
+//             publicId: cloudResult.public_id,
+//             type: "IMAGE",
+//           },
+//         });
+
+//         res.json(media);
+//       },
+//     );
+
+//     result.end(req.file.buffer);
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({ message: "Upload error" });
+//   }
+// };
+
+import cloudinary from "../config/cloudinary.js";
+import prisma from "../config/PrismaClient.js";
+
+/* ===============================
+   UPLOAD MEDIA (IMAGE / PDF)
+=============================== */
+export const uploadMedia = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+
+    const isPdf = req.file.mimetype === "application/pdf";
+
+    const uploadOptions = {
+      folder: isPdf ? "school_cms/pdfs" : "school_cms/images",
+      resource_type: isPdf ? "raw" : "image",
+    };
+
+    const stream = cloudinary.uploader.upload_stream(
+      uploadOptions,
+      async (error, cloudResult) => {
+        if (error) {
+          console.error("Cloudinary Upload Error:", error);
+          return res.status(500).json({ message: "Upload failed" });
+        }
+
+        const media = await prisma.media.create({
+          data: {
+            url: cloudResult.secure_url,
+            publicId: cloudResult.public_id,
+            type: isPdf ? "PDF" : "IMAGE",
+          },
+        });
+
+        res.json(media);
+      },
+    );
+
+    stream.end(req.file.buffer);
+  } catch (error) {
+    console.error("Upload Error:", error);
+    res.status(500).json({ message: "Upload error" });
+  }
+}; and this is frontend media uploader code import { useState, useRef } from "react";
+import { useUploadMediaMutation } from "@/features/page/pageApi";
+
+export default function MediaUpload({
+  value,
+  onChange,
+  label = "Upload Image",
+  multiple = false,
+}) {
+  const [uploadMedia] = useUploadMediaMutation();
+  const [uploading, setUploading] = useState(false);
+  const inputRef = useRef(null);
+
+  const handleUpload = async (files) => {
+    if (!files) return;
+
+    setUploading(true);
+
+    const fileArray = multiple ? Array.from(files) : [files];
+    const uploadedMedia = [];
+
+    for (let file of fileArray) {
+      const form = new FormData();
+      form.append("file", file);
+
+      const res = await uploadMedia(form).unwrap();
+
+      uploadedMedia.push({
+        url: res.url,
+        publicId: res.publicId,
+        alt: "",
+      });
+    }
+
+    // ✅ Correct behavior
+    if (multiple) {
+      onChange([...(value || []), ...uploadedMedia]);
+    } else {
+      onChange(uploadedMedia[0]);
+    }
+
+    // reset input
+    if (inputRef.current) inputRef.current.value = "";
+
+    setUploading(false);
+  };
+
+  return (
+    <div className="mb-4">
+      <label className="text-sm font-medium block mb-2">{label}</label>
+
+      {/* Single preview */}
+      {!multiple && value?.url && (
+        <img
+          src={value.url}
+          alt=""
+          className="w-full h-32 object-cover rounded mb-3"
+        />
+      )}
+
+      {/* Multiple preview */}
+      {multiple &&
+        value?.map((img, index) => (
+          <img
+            key={index}
+            src={img.url}
+            alt=""
+            className="w-full h-32 object-cover rounded mb-2"
+          />
+        ))}
+
+      <input
+        ref={inputRef}
+        type="file"
+        multiple={multiple}
+        accept="image/*"
+        onChange={(e) =>
+          handleUpload(multiple ? e.target.files : e.target.files?.[0])
+        }
+      />
+
+      {uploading && <p className="text-sm text-gray-500 mt-2">Uploading...</p>}
+    </div>
+  );
+}
+
+
+ <input
+        ref={inputRef}
+        type="file"
+        multiple={multiple}
+        accept="image/*"
+        onChange={(e) =>
+          handleUpload(multiple ? e.target.files : e.target.files?.[0])
+        }
+      />
+ 

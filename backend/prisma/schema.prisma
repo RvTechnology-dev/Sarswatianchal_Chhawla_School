@@ -1,0 +1,141 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Admin {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String?
+  role      String   @default("SUPER_ADMIN")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Navigation {
+  id    Int    @id @default(autoincrement())
+  label String
+
+  // NEW: Link to Page (optional)
+  pageId Int?
+  page   Page? @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  // NEW: external link (optional)
+  externalUrl String?
+
+  order    Int          @default(0)
+  parentId Int?
+  parent   Navigation?  @relation("NavTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children Navigation[] @relation("NavTree")
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([parentId])
+  @@index([order])
+  @@index([pageId])
+}
+
+model Page {
+  id          Int     @id @default(autoincrement())
+  title       String
+  slug        String  @unique
+  isHome      Boolean @default(false)
+  isPublished Boolean @default(true)
+  metaTitle   String?
+  metaDesc    String?
+
+  sections    Section[]
+  navigations Navigation[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Section {
+  id       Int         @id @default(autoincrement())
+  pageId   Int
+  name     String? // Admin friendly label
+  type     SectionType
+  content  Json
+  order    Int         @default(0)
+  isActive Boolean     @default(true)
+
+  page Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([pageId])
+  @@index([order])
+}
+
+enum SectionType {
+  HERO
+  TEXT
+  VIDEO
+  VIDEO_GALLERY
+  GALLERY
+  ACTIVITIES
+  CAROUSEL
+  TESTIMONIAL
+  CTA
+  CONTACT
+  CUSTOM
+  PRINCIPAL_MESSAGE
+}
+
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  phone     String?
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Media {
+  id        Int       @id @default(autoincrement())
+  name      String?
+  url       String
+  publicId  String?
+  type      MediaType
+  altText   String?
+  mimeType  String?
+  size      Int?
+  folder    String?
+  createdAt DateTime  @default(now())
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  PDF
+  DOC
+  EXCEL
+  FILE
+  PPT
+  ZIP
+}
+
+model SiteSetting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
